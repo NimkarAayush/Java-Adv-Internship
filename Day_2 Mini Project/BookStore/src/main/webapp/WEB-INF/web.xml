@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+    <display-name>BookStore Web Application</display-name>
+    <context-param><param-name>storeName</param-name><param-value>TCET Campus BookStore</param-value></context-param>
+
+    <listener><listener-class>com.bookstore.listener.AppListener</listener-class></listener>
+
+    <servlet><servlet-name>HeaderServlet</servlet-name><servlet-class>com.bookstore.servlet.HeaderServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>HeaderServlet</servlet-name><url-pattern>/header</url-pattern></servlet-mapping>
+
+    <servlet><servlet-name>HomeServlet</servlet-name><servlet-class>com.bookstore.servlet.HomeServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>HomeServlet</servlet-name><url-pattern>/home</url-pattern></servlet-mapping>
+
+    <servlet><servlet-name>LoginServlet</servlet-name><servlet-class>com.bookstore.servlet.LoginServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>LoginServlet</servlet-name><url-pattern>/login</url-pattern></servlet-mapping>
+
+    <servlet><servlet-name>LogoutServlet</servlet-name><servlet-class>com.bookstore.servlet.LogoutServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>LogoutServlet</servlet-name><url-pattern>/logout</url-pattern></servlet-mapping>
+
+    <servlet>
+        <servlet-name>CatalogServlet</servlet-name>
+        <servlet-class>com.bookstore.servlet.CatalogServlet</servlet-class>
+        <init-param><param-name>currency</param-name><param-value>Rs.</param-value></init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping><servlet-name>CatalogServlet</servlet-name><url-pattern>/catalog</url-pattern></servlet-mapping>
+
+    <servlet><servlet-name>CartServlet</servlet-name><servlet-class>com.bookstore.servlet.CartServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>CartServlet</servlet-name><url-pattern>/cart</url-pattern></servlet-mapping>
+
+    <servlet><servlet-name>CheckoutServlet</servlet-name><servlet-class>com.bookstore.servlet.CheckoutServlet</servlet-class></servlet>
+    <servlet-mapping><servlet-name>CheckoutServlet</servlet-name><url-pattern>/checkout</url-pattern></servlet-mapping>
+
+    <filter><filter-name>LogFilter</filter-name><filter-class>com.bookstore.filter.LogFilter</filter-class></filter>
+    <filter-mapping><filter-name>LogFilter</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+
+    <filter><filter-name>AuthFilter</filter-name><filter-class>com.bookstore.filter.AuthFilter</filter-class></filter>
+    <filter-mapping><filter-name>AuthFilter</filter-name><url-pattern>/catalog</url-pattern><url-pattern>/cart</url-pattern><url-pattern>/checkout</url-pattern></filter-mapping>
+
+    <session-config><session-timeout>15</session-timeout></session-config>
+    <welcome-file-list><welcome-file>index.html</welcome-file></welcome-file-list>
+    <error-page><error-code>404</error-code><location>/error404.html</location></error-page>
+</web-app>
