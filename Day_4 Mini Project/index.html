@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management Dashboard | Day 4</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- jQuery 3.7.1 CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <h1>Student Management Dashboard</h1>
+            <p class="subtitle">Java Adv In-House Internship &bull; Day 4 Mini Project</p>
+        </header>
+
+        <!-- Form Section -->
+        <section class="card form-section">
+            <h3>Add New Student</h3>
+            <form id="studentForm" novalidate>
+                <div class="input-group">
+                    <input type="text" id="name" placeholder="Student Full Name">
+                    <input type="email" id="email" placeholder="Student Email (e.g., rahul@tcet.in)">
+                    <select id="course">
+                        <option value="">Select Track</option>
+                        <option value="Java Full Stack">Java Full Stack</option>
+                        <option value="Cloud & DevOps">Cloud & DevOps</option>
+                        <option value="Data Structures">Data Structures</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Student</button>
+                    <button type="button" id="loadSampleBtn" class="btn btn-secondary">Load API Students (AJAX)</button>
+                </div>
+            </form>
+            <p id="message" class="feedback-msg"></p>
+        </section>
+
+        <!-- Controls & Stats Bar -->
+        <section class="controls-bar">
+            <div class="stats">
+                Total Students: <span id="studentCount" class="badge">0</span>
+            </div>
+            <div class="right-controls">
+                <input type="text" id="searchInput" placeholder="Search by name or track...">
+                <button type="button" id="toggleListBtn" class="btn btn-outline">Show / Hide List</button>
+            </div>
+        </section>
+
+        <!-- Dynamic Student List -->
+        <section class="card list-section">
+            <ul id="studentList">
+                <!-- Student items will be dynamically injected here -->
+            </ul>
+            <p id="emptyState" class="empty-msg">No student records yet. Add one above or load from API!</p>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
