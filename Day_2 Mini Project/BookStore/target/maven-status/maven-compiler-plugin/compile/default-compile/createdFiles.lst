@@ -1,5 +1,0 @@
-com\bookstore\servlet\HeaderServlet.class
-com\bookstore\servlet\LogoutServlet.class
-com\bookstore\servlet\HomeServlet.class
-com\bookstore\servlet\CheckoutServlet.class
-com\bookstore\servlet\LoginServlet.class
