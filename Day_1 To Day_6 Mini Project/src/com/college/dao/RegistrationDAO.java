@@ -1,152 +1,79 @@
 package com.college.dao;
 
+import com.college.model.Course;
 import com.college.model.Registration;
-import com.college.util.DBConnection;
-import java.sql.*;
-import java.util.ArrayList;
+import com.college.model.Student;
+import com.college.util.HibernateUtil;
+import jakarta.persistence.LockModeType;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.query.Query;
 import java.util.List;
 
 public class RegistrationDAO {
 
-    /**
-     * Registers a student for a course atomically using a JDBC transaction.
-     * Returns a status message: "SUCCESS", "ALREADY_REGISTERED", or "NO_SEATS".
-     */
-    public String registerCourse(int studentId, int courseId) throws SQLException {
-        String checkDupSql = "SELECT COUNT(*) FROM registrations WHERE student_id = ? AND course_id = ?";
-        String lockSeatSql = "SELECT available_seats FROM courses WHERE id = ? FOR UPDATE";
-        String insertRegSql = "INSERT INTO registrations (student_id, course_id) VALUES (?, ?)";
-        String updateSeatSql = "UPDATE courses SET available_seats = available_seats - 1 WHERE id = ?";
+    public String registerCourse(int studentId, int courseId) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
 
-        Connection conn = null;
-        try {
-            conn = DBConnection.getConnection();
-            conn.setAutoCommit(false); // Start Transaction
-
-            // 1. Check duplicate registration
-            try (PreparedStatement psDup = conn.prepareStatement(checkDupSql)) {
-                psDup.setInt(1, studentId);
-                psDup.setInt(2, courseId);
-                try (ResultSet rs = psDup.executeQuery()) {
-                    if (rs.next() && rs.getInt(1) > 0) {
-                        conn.rollback();
-                        return "ALREADY_REGISTERED";
-                    }
-                }
+            // 1. Check duplicate registration via HQL
+            Query<Long> dupQuery = session.createQuery(
+                "SELECT COUNT(r.id) FROM Registration r WHERE r.student.id = :sid AND r.course.id = :cid",
+                Long.class);
+            dupQuery.setParameter("sid", studentId);
+            dupQuery.setParameter("cid", courseId);
+            Long existing = dupQuery.uniqueResult();
+            if (existing != null && existing > 0) {
+                tx.rollback();
+                return "ALREADY_REGISTERED";
             }
 
-            // 2. Lock row & verify seat availability
-            int availableSeats = 0;
-            try (PreparedStatement psLock = conn.prepareStatement(lockSeatSql)) {
-                psLock.setInt(1, courseId);
-                try (ResultSet rs = psLock.executeQuery()) {
-                    if (rs.next()) {
-                        availableSeats = rs.getInt("available_seats");
-                    } else {
-                        conn.rollback();
-                        return "COURSE_NOT_FOUND";
-                    }
-                }
+            // 2. Lock Course entity row to prevent concurrent overbooking
+            Course course = session.find(Course.class, courseId, LockModeType.PESSIMISTIC_WRITE);
+            if (course == null) {
+                tx.rollback();
+                return "COURSE_NOT_FOUND";
             }
-
-            if (availableSeats <= 0) {
-                conn.rollback();
+            if (course.getAvailableSeats() <= 0) {
+                tx.rollback();
                 return "NO_SEATS";
             }
 
-            // 3. Insert registration record
-            try (PreparedStatement psInsert = conn.prepareStatement(insertRegSql)) {
-                psInsert.setInt(1, studentId);
-                psInsert.setInt(2, courseId);
-                psInsert.executeUpdate();
-            }
+            Student student = session.get(Student.class, studentId);
 
-            // 4. Decrement available seats
-            try (PreparedStatement psUpdate = conn.prepareStatement(updateSeatSql)) {
-                psUpdate.setInt(1, courseId);
-                psUpdate.executeUpdate();
-            }
+            // 3. Decrement seat & persist Registration atomically
+            course.setAvailableSeats(course.getAvailableSeats() - 1);
+            session.merge(course);
 
-            conn.commit(); // Commit both operations together
+            Registration registration = new Registration(student, course);
+            session.persist(registration);
+
+            tx.commit();
             return "SUCCESS";
 
-        } catch (SQLException e) {
-            if (conn != null) {
-                try {
-                    conn.rollback();
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
-            }
-            throw e;
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.setAutoCommit(true);
-                    conn.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+            return "ERROR";
         }
     }
 
-    public List<Registration> getCoursesByStudentId(int studentId) throws SQLException {
-        List<Registration> list = new ArrayList<>();
-        String sql = "SELECT r.id, r.student_id, r.course_id, r.registration_date, " +
-                     "c.name AS course_name, c.instructor, c.duration " +
-                     "FROM registrations r " +
-                     "JOIN courses c ON r.course_id = c.id " +
-                     "WHERE r.student_id = ? " +
-                     "ORDER BY r.registration_date DESC";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, studentId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Registration reg = new Registration();
-                    reg.setId(rs.getInt("id"));
-                    reg.setStudentId(rs.getInt("student_id"));
-                    reg.setCourseId(rs.getInt("course_id"));
-                    reg.setCourseName(rs.getString("course_name"));
-                    reg.setInstructor(rs.getString("instructor"));
-                    reg.setDuration(rs.getString("duration"));
-                    reg.setRegistrationDate(rs.getTimestamp("registration_date"));
-                    list.add(reg);
-                }
-            }
+    // HQL Query 2: Fetch all courses registered by a particular student
+    public List<Registration> getCoursesByStudentId(int studentId) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            Query<Registration> query = session.createQuery(
+                "FROM Registration r WHERE r.student.id = :studentId ORDER BY r.registrationDate DESC",
+                Registration.class);
+            query.setParameter("studentId", studentId);
+            return query.list();
         }
-        return list;
     }
 
-    public List<Registration> getAllRegistrations() throws SQLException {
-        List<Registration> list = new ArrayList<>();
-        String sql = "SELECT r.id, r.student_id, r.course_id, r.registration_date, " +
-                     "s.name AS student_name, s.email AS student_email, " +
-                     "c.name AS course_name, c.instructor, c.duration " +
-                     "FROM registrations r " +
-                     "JOIN students s ON r.student_id = s.id " +
-                     "JOIN courses c ON r.course_id = c.id " +
-                     "ORDER BY r.registration_date DESC";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Registration reg = new Registration();
-                reg.setId(rs.getInt("id"));
-                reg.setStudentId(rs.getInt("student_id"));
-                reg.setCourseId(rs.getInt("course_id"));
-                reg.setStudentName(rs.getString("student_name"));
-                reg.setStudentEmail(rs.getString("student_email"));
-                reg.setCourseName(rs.getString("course_name"));
-                reg.setInstructor(rs.getString("instructor"));
-                reg.setDuration(rs.getString("duration"));
-                reg.setRegistrationDate(rs.getTimestamp("registration_date"));
-                list.add(reg);
-            }
+    public List<Registration> getAllRegistrations() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                "FROM Registration r ORDER BY r.registrationDate DESC", Registration.class).list();
         }
-        return list;
     }
 }

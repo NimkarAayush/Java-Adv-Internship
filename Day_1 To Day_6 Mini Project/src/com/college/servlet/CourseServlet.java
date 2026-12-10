@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,19 +18,15 @@ public class CourseServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
 
-        String filter = req.getParameter("filter");     // "available" or "all"
-        String duration = req.getParameter("duration"); // optional duration search
-        String sortBy = req.getParameter("sortBy");     // "name", "seats", "duration"
+        String filter = req.getParameter("filter");
+        String duration = req.getParameter("duration");
+        String sortBy = req.getParameter("sortBy");
 
         try {
-            List<Course> courses = courseDAO.getAllCourses();
-
-            // 1. Stream API Filtering
-            if ("available".equalsIgnoreCase(filter)) {
-                courses = courses.stream()
-                        .filter(c -> c.getAvailableSeats() > 0)
-                        .collect(Collectors.toList());
-            }
+            // 1. Use HQL query when filtering available seats > 0
+            List<Course> courses = "available".equalsIgnoreCase(filter)
+                    ? courseDAO.getAvailableCoursesHQL()
+                    : courseDAO.getAllCourses();
 
             if (duration != null && !duration.trim().isEmpty()) {
                 String query = duration.trim().toLowerCase();
@@ -52,8 +47,8 @@ public class CourseServlet extends HttpServlet {
             req.setAttribute("courseList", courses);
             req.getRequestDispatcher("courses.jsp").forward(req, res);
 
-        } catch (SQLException e) {
-            throw new ServletException("Error loading courses", e);
+        } catch (Exception e) {
+            throw new ServletException("Error loading courses via Hibernate", e);
         }
     }
 }

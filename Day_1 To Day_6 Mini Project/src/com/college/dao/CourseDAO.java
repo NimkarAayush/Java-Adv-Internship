@@ -1,84 +1,78 @@
 package com.college.dao;
 
 import com.college.model.Course;
-import com.college.util.DBConnection;
-import java.sql.*;
-import java.util.ArrayList;
+import com.college.util.HibernateUtil;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.query.Query;
 import java.util.List;
 
 public class CourseDAO {
 
-    public List<Course> getAllCourses() throws SQLException {
-        List<Course> list = new ArrayList<>();
-        String sql = "SELECT * FROM courses";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapRow(rs));
+    public List<Course> getAllCourses() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery("FROM Course", Course.class).list();
+        }
+    }
+
+    // HQL Query 1: Fetch all courses with available seats > 0
+    public List<Course> getAvailableCoursesHQL() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            Query<Course> q = session.createQuery(
+                "FROM Course c WHERE c.availableSeats > :seats", Course.class);
+            q.setParameter("seats", 0);
+            return q.list();
+        }
+    }
+
+    public Course getCourseById(int id) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.get(Course.class, id);
+        }
+    }
+
+    public boolean addCourse(Course course) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            session.persist(course);
+            tx.commit();
+            return true;
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateCourse(Course course) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            session.merge(course);
+            tx.commit();
+            return true;
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean deleteCourse(int id) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            Course c = session.get(Course.class, id);
+            if (c != null) {
+                session.remove(c);
             }
+            tx.commit();
+            return c != null;
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+            return false;
         }
-        return list;
-    }
-
-    public Course getCourseById(int id) throws SQLException {
-        String sql = "SELECT * FROM courses WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapRow(rs);
-                }
-            }
-        }
-        return null;
-    }
-
-    public boolean addCourse(Course course) throws SQLException {
-        String sql = "INSERT INTO courses (name, instructor, duration, total_seats, available_seats) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, course.getName());
-            ps.setString(2, course.getInstructor());
-            ps.setString(3, course.getDuration());
-            ps.setInt(4, course.getTotalSeats());
-            ps.setInt(5, course.getAvailableSeats());
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    public boolean updateCourse(Course course) throws SQLException {
-        String sql = "UPDATE courses SET name = ?, instructor = ?, duration = ?, total_seats = ?, available_seats = ? WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, course.getName());
-            ps.setString(2, course.getInstructor());
-            ps.setString(3, course.getDuration());
-            ps.setInt(4, course.getTotalSeats());
-            ps.setInt(5, course.getAvailableSeats());
-            ps.setInt(6, course.getId());
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    public boolean deleteCourse(int id) throws SQLException {
-        String sql = "DELETE FROM courses WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    private Course mapRow(ResultSet rs) throws SQLException {
-        Course c = new Course();
-        c.setId(rs.getInt("id"));
-        c.setName(rs.getString("name"));
-        c.setInstructor(rs.getString("instructor"));
-        c.setDuration(rs.getString("duration"));
-        c.setTotalSeats(rs.getInt("total_seats"));
-        c.setAvailableSeats(rs.getInt("available_seats"));
-        return c;
     }
 }

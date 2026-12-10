@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 
 @WebServlet("/enroll")
 public class EnrollServlet extends HttpServlet {
@@ -34,15 +33,15 @@ public class EnrollServlet extends HttpServlet {
                     session.setAttribute("flashError", "Sorry, no seats are available for this course.");
                     break;
                 default:
-                    session.setAttribute("flashError", "Course not found.");
+                    session.setAttribute("flashError", "Course registration failed.");
             }
             res.sendRedirect(req.getContextPath() + "/courses");
 
         } catch (NumberFormatException e) {
             session.setAttribute("flashError", "Invalid course ID.");
             res.sendRedirect(req.getContextPath() + "/courses");
-        } catch (SQLException e) {
-            throw new ServletException("Transaction failed during course registration", e);
+        } catch (Exception e) {
+            throw new ServletException("Hibernate transaction failed during course registration", e);
         }
     }
 }

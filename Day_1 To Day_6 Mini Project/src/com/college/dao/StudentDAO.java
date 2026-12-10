@@ -1,53 +1,44 @@
 package com.college.dao;
 
 import com.college.model.Student;
-import com.college.util.DBConnection;
-import java.sql.*;
+import com.college.util.HibernateUtil;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.query.Query;
 
 public class StudentDAO {
 
-    public boolean registerStudent(Student student) throws SQLException {
-        String sql = "INSERT INTO students (name, email, password, mobile, role) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, student.getName());
-            ps.setString(2, student.getEmail());
-            ps.setString(3, student.getPassword());
-            ps.setString(4, student.getMobile());
-            ps.setString(5, student.getRole() != null ? student.getRole() : "STUDENT");
-            return ps.executeUpdate() > 0;
+    public boolean registerStudent(Student student) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            session.persist(student);
+            tx.commit();
+            return true;
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+            return false;
         }
     }
 
-    public Student login(String email, String hashedPassword) throws SQLException {
-        String sql = "SELECT id, name, email, mobile, role FROM students WHERE email = ? AND password = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, hashedPassword);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Student s = new Student();
-                    s.setId(rs.getInt("id"));
-                    s.setName(rs.getString("name"));
-                    s.setEmail(rs.getString("email"));
-                    s.setMobile(rs.getString("mobile"));
-                    s.setRole(rs.getString("role"));
-                    return s;
-                }
-            }
+    public Student login(String email, String hashedPassword) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            Query<Student> query = session.createQuery(
+                "FROM Student s WHERE s.email = :email AND s.password = :password", Student.class);
+            query.setParameter("email", email);
+            query.setParameter("password", hashedPassword);
+            return query.uniqueResult();
         }
-        return null;
     }
 
-    public boolean emailExists(String email) throws SQLException {
-        String sql = "SELECT 1 FROM students WHERE email = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
+    public boolean emailExists(String email) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            Query<Long> query = session.createQuery(
+                "SELECT COUNT(s.id) FROM Student s WHERE s.email = :email", Long.class);
+            query.setParameter("email", email);
+            Long count = query.uniqueResult();
+            return count != null && count > 0;
         }
     }
 }

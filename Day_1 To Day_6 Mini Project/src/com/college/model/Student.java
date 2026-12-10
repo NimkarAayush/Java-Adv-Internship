@@ -1,12 +1,33 @@
 package com.college.model;
 
+import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "students")
 public class Student {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+
+    @Column(name = "name", nullable = false)
     private String name;
+
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
+
+    @Column(name = "password", nullable = false)
     private String password;
+
+    @Column(name = "mobile", nullable = false)
     private String mobile;
-    private String role;
+
+    @Column(name = "role")
+    private String role = "STUDENT";
+
+    @OneToMany(mappedBy = "student", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Registration> registrations = new ArrayList<>();
 
     public Student() {}
 
@@ -35,4 +56,7 @@ public class Student {
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+
+    public List<Registration> getRegistrations() { return registrations; }
+    public void setRegistrations(List<Registration> registrations) { this.registrations = registrations; }
 }

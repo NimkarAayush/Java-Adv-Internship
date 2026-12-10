@@ -7,7 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 
 @WebServlet("/register")
 public class RegisterServlet extends HttpServlet {
@@ -22,7 +21,6 @@ public class RegisterServlet extends HttpServlet {
         String password = req.getParameter("password");
         String mobile = req.getParameter("mobile");
 
-        // Server-side validation
         if (name == null || name.trim().isEmpty() ||
             email == null || !email.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$") ||
             password == null || password.length() < 6 ||
@@ -48,8 +46,8 @@ public class RegisterServlet extends HttpServlet {
                 req.setAttribute("error", "Registration failed. Try again.");
                 req.getRequestDispatcher("register.jsp").forward(req, res);
             }
-        } catch (SQLException e) {
-            throw new ServletException("Database error during registration", e);
+        } catch (Exception e) {
+            throw new ServletException("Hibernate error during registration", e);
         }
     }
 }

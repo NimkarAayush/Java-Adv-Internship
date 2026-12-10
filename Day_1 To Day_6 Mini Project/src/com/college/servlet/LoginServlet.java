@@ -7,7 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
@@ -33,7 +32,7 @@ public class LoginServlet extends HttpServlet {
             if (user != null) {
                 HttpSession session = req.getSession(true);
                 session.setAttribute("user", user);
-                session.setMaxInactiveInterval(30 * 60); // 30 mins
+                session.setMaxInactiveInterval(30 * 60);
 
                 if ("ADMIN".equalsIgnoreCase(user.getRole())) {
                     res.sendRedirect(req.getContextPath() + "/admin/dashboard");
@@ -44,8 +43,8 @@ public class LoginServlet extends HttpServlet {
                 req.setAttribute("error", "Invalid email or password.");
                 req.getRequestDispatcher("login.jsp").forward(req, res);
             }
-        } catch (SQLException e) {
-            throw new ServletException("Database error during login", e);
+        } catch (Exception e) {
+            throw new ServletException("Hibernate error during login", e);
         }
     }
 }

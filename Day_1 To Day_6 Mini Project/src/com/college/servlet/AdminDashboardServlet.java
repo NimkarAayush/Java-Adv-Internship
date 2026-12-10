@@ -8,7 +8,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -25,7 +24,6 @@ public class AdminDashboardServlet extends HttpServlet {
             List<Course> courses = courseDAO.getAllCourses();
             List<Registration> allRegistrations = registrationDAO.getAllRegistrations();
 
-            // Collections + Streams: Course-wise registration count report
             Map<String, Long> courseReport = allRegistrations.stream()
                     .collect(Collectors.groupingBy(Registration::getCourseName, Collectors.counting()));
 
@@ -34,8 +32,8 @@ public class AdminDashboardServlet extends HttpServlet {
             req.setAttribute("courseReport", courseReport);
 
             req.getRequestDispatcher("/admin/dashboard.jsp").forward(req, res);
-        } catch (SQLException e) {
-            throw new ServletException("Error loading admin dashboard", e);
+        } catch (Exception e) {
+            throw new ServletException("Error loading admin dashboard via Hibernate", e);
         }
     }
 
@@ -73,8 +71,8 @@ public class AdminDashboardServlet extends HttpServlet {
             }
 
             res.sendRedirect(req.getContextPath() + "/admin/dashboard?msg=Action+completed+successfully");
-        } catch (SQLException | NumberFormatException e) {
-            throw new ServletException("Error managing course", e);
+        } catch (Exception e) {
+            throw new ServletException("Error managing course via Hibernate", e);
         }
     }
 }

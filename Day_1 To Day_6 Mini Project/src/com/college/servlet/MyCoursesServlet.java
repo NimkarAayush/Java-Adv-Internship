@@ -7,7 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
 
 @WebServlet("/mycourses")
@@ -25,8 +24,8 @@ public class MyCoursesServlet extends HttpServlet {
             List<Registration> myCourses = registrationDAO.getCoursesByStudentId(student.getId());
             req.setAttribute("myCourses", myCourses);
             req.getRequestDispatcher("mycourses.jsp").forward(req, res);
-        } catch (SQLException e) {
-            throw new ServletException("Error fetching registered courses", e);
+        } catch (Exception e) {
+            throw new ServletException("Error fetching registered courses via Hibernate", e);
         }
     }
 }

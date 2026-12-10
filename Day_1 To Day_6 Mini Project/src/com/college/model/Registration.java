@@ -1,42 +1,61 @@
 package com.college.model;
 
+import jakarta.persistence.*;
 import java.sql.Timestamp;
 
+@Entity
+@Table(
+    name = "registrations",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"student_id", "course_id"})
+)
 public class Registration {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
-    private int studentId;
-    private int courseId;
-    private String studentName;
-    private String studentEmail;
-    private String courseName;
-    private String instructor;
-    private String duration;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
+
+    @Column(name = "registration_date", insertable = false, updatable = false)
     private Timestamp registrationDate;
+
+    public Registration() {}
+
+    public Registration(Student student, Course course) {
+        this.student = student;
+        this.course = course;
+    }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
-    public int getStudentId() { return studentId; }
-    public void setStudentId(int studentId) { this.studentId = studentId; }
+    public Student getStudent() { return student; }
+    public void setStudent(Student student) { this.student = student; }
 
-    public int getCourseId() { return courseId; }
-    public void setCourseId(int courseId) { this.courseId = courseId; }
-
-    public String getStudentName() { return studentName; }
-    public void setStudentName(String studentName) { this.studentName = studentName; }
-
-    public String getStudentEmail() { return studentEmail; }
-    public void setStudentEmail(String studentEmail) { this.studentEmail = studentEmail; }
-
-    public String getCourseName() { return courseName; }
-    public void setCourseName(String courseName) { this.courseName = courseName; }
-
-    public String getInstructor() { return instructor; }
-    public void setInstructor(String instructor) { this.instructor = instructor; }
-
-    public String getDuration() { return duration; }
-    public void setDuration(String duration) { this.duration = duration; }
+    public Course getCourse() { return course; }
+    public void setCourse(Course course) { this.course = course; }
 
     public Timestamp getRegistrationDate() { return registrationDate; }
     public void setRegistrationDate(Timestamp registrationDate) { this.registrationDate = registrationDate; }
+
+    // Convenience getters so existing JSP EL expressions (${r.courseName}, etc.) continue working seamlessly
+    @Transient
+    public String getStudentName() { return student != null ? student.getName() : ""; }
+
+    @Transient
+    public String getStudentEmail() { return student != null ? student.getEmail() : ""; }
+
+    @Transient
+    public String getCourseName() { return course != null ? course.getName() : ""; }
+
+    @Transient
+    public String getInstructor() { return course != null ? course.getInstructor() : ""; }
+
+    @Transient
+    public String getDuration() { return course != null ? course.getDuration() : ""; }
 }
